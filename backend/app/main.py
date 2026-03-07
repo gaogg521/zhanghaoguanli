@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.db.session import make_engine
 from app.db.session import Base
 
+from app.routers.root import router as root_router
 from app.routers.health import router as health_router
 from app.routers.auth import router as auth_router
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     engine = make_engine(settings.db_url)
     Base.metadata.create_all(bind=engine)
 
+    app.include_router(root_router)
     app.include_router(health_router)
     app.include_router(auth_router)
 

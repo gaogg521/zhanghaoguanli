@@ -75,10 +75,15 @@ def review_action(draft_id: int, payload: ReviewAction, db: Session = Depends(ge
 
 
 @router.post("/{draft_id}/distribute")
-def create_distribution_tasks(draft_id: int, db: Session = Depends(get_db)):
+def create_distribution_tasks(draft_id: int, platform_ids: str | None = None, db: Session = Depends(get_db)):
     """Create distribution tasks from an approved draft.
 
-    V1: auto-create one task targeting the draft's account+platform.
+    V2: support multi-platform distribution.
+
+    Query params:
+      - platform_ids: comma separated platform ids (e.g. "1,2,3")
+
+    If not provided, defaults to the draft account's platform.
     """
     draft = db.get(ContentDraft, draft_id)
     if not draft:
@@ -86,14 +91,25 @@ def create_distribution_tasks(draft_id: int, db: Session = Depends(get_db)):
     if draft.status != "approved":
         raise HTTPException(status_code=400, detail="Draft must be approved")
 
-    # derive platform from account
-    platform_id = draft.account.platform_id
-    platform = db.get(Platform, platform_id)
-    if not platform:
-        raise HTTPException(status_code=400, detail="Platform not found")
+    ids: list[int]
+    if platform_ids:
+        try:
+            ids = [int(x) for x in platform_ids.split(",") if x.strip()]
+        except Exception:
+            raise HTTPException(status_code=400, detail="platform_ids must be comma separated ints")
+    else:
+        ids = [draft.account.platform_id]
 
-    task = DistributionTask(draft_id=draft.id, platform_id=platform_id, account_id=draft.account_id, scheduled_at="")
-    db.add(task)
+    # create tasks
+    created = 0
+    for pid in ids:
+        platform = db.get(Platform, pid)
+        if not platform:
+            continue
+        task = DistributionTask(draft_id=draft.id, platform_id=pid, account_id=draft.account_id, scheduled_at="")
+        db.add(task)
+        created += 1
+
     db.commit()
 
-    return {"ok": True}
+    return {"ok": True, "created": created}

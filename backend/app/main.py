@@ -15,6 +15,8 @@ from app.routers.platforms import router as platforms_router
 from app.routers.accounts import router as accounts_router
 from app.routers.assets import router as assets_router
 from app.routers.tasks import router as tasks_router
+from app.routers.content_drafts import router as content_drafts_router
+from app.routers.distribution_tasks import router as distribution_tasks_router
 
 
 def create_app() -> FastAPI:
@@ -40,6 +42,8 @@ def create_app() -> FastAPI:
     app.include_router(accounts_router)
     app.include_router(assets_router)
     app.include_router(tasks_router)
+    app.include_router(content_drafts_router)
+    app.include_router(distribution_tasks_router)
 
     return app
 

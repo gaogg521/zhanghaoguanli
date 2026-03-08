@@ -7,6 +7,8 @@ import Platforms from './pages/Platforms';
 import Accounts from './pages/Accounts';
 import Assets from './pages/Assets';
 import Tasks from './pages/Tasks';
+import Drafts from './pages/Drafts';
+import DistributionTasks from './pages/DistributionTasks';
 
 const { Header, Content, Sider } = Layout;
 
@@ -21,7 +23,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     { key: '/platforms', label: '平台' },
     { key: '/accounts', label: '账号' },
     { key: '/assets', label: '素材' },
-    { key: '/tasks', label: '任务' },
+    { key: '/drafts', label: '稿件' },
+    { key: '/distribution_tasks', label: '分发任务' },
+    { key: '/tasks', label: '任务(旧)' },
   ];
 
   return (
@@ -105,6 +109,22 @@ export default function App() {
           element={requireAuth(
             <Shell>
               <Assets />
+            </Shell>
+          )}
+        />
+        <Route
+          path="/drafts"
+          element={requireAuth(
+            <Shell>
+              <Drafts />
+            </Shell>
+          )}
+        />
+        <Route
+          path="/distribution_tasks"
+          element={requireAuth(
+            <Shell>
+              <DistributionTasks />
             </Shell>
           )}
         />

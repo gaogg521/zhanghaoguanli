@@ -26,8 +26,17 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider width={220}>
-        <div style={{ color: 'white', padding: 16, fontWeight: 700 }}>ContentHub</div>
+      <Sider
+        width={220}
+        style={{
+          background:
+            'radial-gradient(900px 500px at 20% 10%, rgba(109,94,243,0.45), transparent 60%), linear-gradient(180deg, #0B1026 0%, #090B18 100%)',
+        }}
+      >
+        <div style={{ color: 'white', padding: 16 }}>
+          <div style={{ fontWeight: 800, letterSpacing: 0.3 }}>ContentHub</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 4 }}>V1.1 Console</div>
+        </div>
         <Menu
           theme="dark"
           mode="inline"
@@ -39,7 +48,22 @@ function Shell({ children }: { children: React.ReactNode }) {
         />
       </Sider>
       <Layout>
-        <Header style={{ background: '#fff', padding: '0 16px' }}>管理后台</Header>
+        <Header style={{ background: 'transparent', padding: '12px 16px' }}>
+          <div
+            style={{
+              height: 48,
+              borderRadius: 14,
+              background: 'rgba(255,255,255,0.85)',
+              border: '1px solid rgba(0,0,0,0.06)',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '0 14px',
+              fontWeight: 700,
+            }}
+          >
+            管理后台
+          </div>
+        </Header>
         <Content style={{ margin: 16 }}>{children}</Content>
       </Layout>
     </Layout>

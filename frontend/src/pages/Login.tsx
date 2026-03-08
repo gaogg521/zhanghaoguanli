@@ -10,30 +10,82 @@ export default function Login() {
       localStorage.setItem('access_token', res.data.access_token);
       message.success('登录成功');
       window.location.href = '/';
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '登录失败');
+    } catch {
+      message.error('登录失败');
     }
   };
 
   return (
-    <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-      <Card style={{ width: 360 }}>
-        <Typography.Title level={4}>ContentHub 登录</Typography.Title>
-        <Form form={form} layout="vertical" onFinish={onFinish}>
-          <Form.Item name="email" label="邮箱" rules={[{ required: true }]}>
-            <Input placeholder="admin@example.com" />
-          </Form.Item>
-          <Form.Item name="password" label="密码" rules={[{ required: true }]}>
-            <Input.Password placeholder="admin123" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        background:
+          'radial-gradient(1200px 600px at 20% 10%, rgba(109,94,243,0.35), transparent 60%), radial-gradient(900px 500px at 80% 20%, rgba(56,189,248,0.25), transparent 55%), radial-gradient(900px 500px at 50% 90%, rgba(168,85,247,0.20), transparent 55%), linear-gradient(180deg, #070A19 0%, #0B1026 100%)',
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 980,
+          display: 'grid',
+          gridTemplateColumns: '1.2fr 0.8fr',
+          gap: 24,
+        }}
+      >
+        <div style={{ color: 'white', padding: 12 }}>
+          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: 0.3 }}>ContentHub</div>
+          <div style={{ marginTop: 10, color: 'rgba(255,255,255,0.75)', lineHeight: 1.7 }}>
+            多平台内容中台（V1.1）
+            <br />
+            账号 / 素材 / 任务 / 报表（逐步补齐）
+          </div>
+          <div
+            style={{
+              marginTop: 18,
+              padding: 14,
+              borderRadius: 14,
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              backdropFilter: 'blur(10px)',
+            }}
+          >
+            <div style={{ fontWeight: 700 }}>默认账号</div>
+            <div style={{ color: 'rgba(255,255,255,0.75)', marginTop: 6 }}>admin@example.com / admin123</div>
+          </div>
+        </div>
+
+        <Card
+          style={{
+            width: '100%',
+            borderRadius: 16,
+            border: '1px solid rgba(255,255,255,0.12)',
+            background: 'rgba(255,255,255,0.92)',
+          }}
+        >
+          <Typography.Title level={4} style={{ marginBottom: 4 }}>
             登录
-          </Button>
-        </Form>
-        <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
-          默认账号：admin@example.com / admin123（用脚本创建）
-        </Typography.Paragraph>
-      </Card>
+          </Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
+            欢迎回来。使用你的账号进入管理后台。
+          </Typography.Paragraph>
+
+          <Form form={form} layout="vertical" onFinish={onFinish}>
+            <Form.Item name="email" label="邮箱" rules={[{ required: true }]}>
+              <Input placeholder="admin@example.com" size="large" />
+            </Form.Item>
+            <Form.Item name="password" label="密码" rules={[{ required: true }]}>
+              <Input.Password placeholder="admin123" size="large" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" block size="large">
+              进入控制台
+            </Button>
+          </Form>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -14,8 +14,8 @@ export default function Platforms() {
     try {
       const res = await api.get('/platforms');
       setRows(res.data);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '加载失败');
+    } catch {
+      message.error('加载失败');
     } finally {
       setLoading(false);
     }
@@ -25,14 +25,14 @@ export default function Platforms() {
     load();
   }, []);
 
-  const onCreate = async (values: any) => {
+  const onCreate = async (values: { key: string; name: string }) => {
     try {
       await api.post('/platforms', values);
       message.success('已创建');
       form.resetFields();
       load();
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '创建失败');
+    } catch {
+      message.error('创建失败');
     }
   };
 

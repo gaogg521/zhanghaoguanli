@@ -27,8 +27,8 @@ export default function Assets() {
       const [p, a] = await Promise.all([api.get('/platforms'), api.get('/assets')]);
       setPlatforms(p.data);
       setRows(a.data);
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '加载失败');
+    } catch {
+      message.error('加载失败');
     } finally {
       setLoading(false);
     }
@@ -38,14 +38,23 @@ export default function Assets() {
     load();
   }, []);
 
-  const onCreate = async (values: any) => {
+  const onCreate = async (values: {
+    platform_id?: number | null;
+    title: string;
+    type?: string;
+    source?: string;
+    path_or_url: string;
+    tags?: string;
+    notes?: string;
+    status?: string;
+  }) => {
     try {
       await api.post('/assets', values);
       message.success('已创建');
       form.resetFields();
       load();
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '创建失败');
+    } catch {
+      message.error('创建失败');
     }
   };
 

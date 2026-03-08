@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     jwt_alg: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
 
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # Feishu placeholders (v1 can run without)
     feishu_app_id: str | None = None

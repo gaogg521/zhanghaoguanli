@@ -1,0 +1,43 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.db.deps import get_db
+from app.models.platform import Platform
+from app.schemas.platform import PlatformCreate, PlatformOut, PlatformUpdate
+
+router = APIRouter(prefix="/platforms", tags=["platforms"])
+
+
+@router.get("", response_model=list[PlatformOut])
+def list_platforms(db: Session = Depends(get_db)):
+    return db.query(Platform).order_by(Platform.id.asc()).all()
+
+
+@router.post("", response_model=PlatformOut)
+def create_platform(payload: PlatformCreate, db: Session = Depends(get_db)):
+    obj = Platform(key=payload.key, name=payload.name)
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.patch("/{platform_id}", response_model=PlatformOut)
+def update_platform(platform_id: int, payload: PlatformUpdate, db: Session = Depends(get_db)):
+    obj = db.get(Platform, platform_id)
+    if payload.key is not None:
+        obj.key = payload.key
+    if payload.name is not None:
+        obj.name = payload.name
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.delete("/{platform_id}")
+def delete_platform(platform_id: int, db: Session = Depends(get_db)):
+    obj = db.get(Platform, platform_id)
+    if obj:
+        db.delete(obj)
+        db.commit()
+    return {"ok": True}

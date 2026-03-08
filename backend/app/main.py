@@ -5,9 +5,16 @@ from app.core.config import settings
 from app.db.session import make_engine
 from app.db.session import Base
 
+# Import models so SQLAlchemy metadata is populated
+from app import models  # noqa: F401
+
 from app.routers.root import router as root_router
 from app.routers.health import router as health_router
 from app.routers.auth import router as auth_router
+from app.routers.platforms import router as platforms_router
+from app.routers.accounts import router as accounts_router
+from app.routers.assets import router as assets_router
+from app.routers.tasks import router as tasks_router
 
 
 def create_app() -> FastAPI:
@@ -29,6 +36,10 @@ def create_app() -> FastAPI:
     app.include_router(root_router)
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(platforms_router)
+    app.include_router(accounts_router)
+    app.include_router(assets_router)
+    app.include_router(tasks_router)
 
     return app
 

@@ -132,6 +132,9 @@ export default function Drafts() {
                   <Button type="primary" onClick={() => review(r.id, 'approve')}>通过</Button>
                   <Button danger onClick={() => review(r.id, 'reject')}>驳回</Button>
                   <Button onClick={() => distribute(r.id)}>生成分发任务</Button>
+                  <Button onClick={() => api.post(`/drafts/${r.id}/distribute?platform_ids=1,2,3`).then(() => message.success('已生成多平台任务')).then(load).catch(() => message.error('生成失败'))}>
+                    多平台生成(1,2,3)
+                  </Button>
                 </Space>
               ),
             },

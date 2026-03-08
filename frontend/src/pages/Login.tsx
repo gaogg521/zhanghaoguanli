@@ -1,4 +1,6 @@
 import { Button, Card, Form, Input, Typography, message } from 'antd';
+import { motion } from 'framer-motion';
+import AnimatedBackground from '../components/AnimatedBackground';
 import { api } from '../lib/api';
 
 export default function Login() {
@@ -18,22 +20,28 @@ export default function Login() {
   return (
     <div
       style={{
+        position: 'relative',
         minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        background:
-          'radial-gradient(1200px 600px at 20% 10%, rgba(109,94,243,0.35), transparent 60%), radial-gradient(900px 500px at 80% 20%, rgba(56,189,248,0.25), transparent 55%), radial-gradient(900px 500px at 50% 90%, rgba(168,85,247,0.20), transparent 55%), linear-gradient(180deg, #070A19 0%, #0B1026 100%)',
+        background: 'linear-gradient(180deg, #070A19 0%, #0B1026 100%)',
       }}
     >
-      <div
+      <AnimatedBackground />
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         style={{
           width: '100%',
           maxWidth: 980,
           display: 'grid',
           gridTemplateColumns: '1.2fr 0.8fr',
           gap: 24,
+          position: 'relative',
+          zIndex: 1,
         }}
       >
         <div style={{ color: 'white', padding: 12 }}>
@@ -85,7 +93,7 @@ export default function Login() {
             </Button>
           </Form>
         </Card>
-      </div>
+      </motion.div>
     </div>
   );
 }

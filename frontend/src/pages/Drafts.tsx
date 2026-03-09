@@ -1,4 +1,4 @@
-import { Button, Card, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Form, Input, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { Page } from '../lib/motion';
@@ -24,6 +24,11 @@ export default function Drafts() {
   const [rows, setRows] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
+
+  const [distOpen, setDistOpen] = useState(false);
+  const [distDraftId, setDistDraftId] = useState<number | null>(null);
+  const [distPlatformIds, setDistPlatformIds] = useState<number[]>([]);
+  const [distAccountIds, setDistAccountIds] = useState<number[]>([]);
 
   const load = async () => {
     setLoading(true);
@@ -91,10 +96,67 @@ export default function Drafts() {
     }
   };
 
+  const openDistributeModal = (draftId: number) => {
+    setDistDraftId(draftId);
+    setDistPlatformIds([]);
+    setDistAccountIds([]);
+    setDistOpen(true);
+  };
+
+  const submitDistribute = async () => {
+    if (!distDraftId) return;
+    try {
+      const params = new URLSearchParams();
+      if (distPlatformIds.length) params.set('platform_ids', distPlatformIds.join(','));
+      if (distAccountIds.length) params.set('account_ids', distAccountIds.join(','));
+      const qs = params.toString();
+      await api.post(`/drafts/${distDraftId}/distribute${qs ? `?${qs}` : ''}`);
+      message.success('已生成分发任务');
+      setDistOpen(false);
+      load();
+    } catch {
+      message.error('生成失败');
+    }
+  };
+
   return (
     <Page>
       <Card>
         <Typography.Title level={4}>稿件</Typography.Title>
+
+        <Modal
+          open={distOpen}
+          onCancel={() => setDistOpen(false)}
+          onOk={submitDistribute}
+          okText="生成分发任务"
+          cancelText="取消"
+          title="生成分发任务（多平台/多账号）"
+        >
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
+            选择平台 + 账号，生成 N×M 条分发任务。留空则使用稿件原账号/平台。
+          </Typography.Paragraph>
+
+          <Form layout="vertical">
+            <Form.Item label="平台（可多选）">
+              <Select
+                mode="multiple"
+                allowClear
+                value={distPlatformIds}
+                onChange={(v) => setDistPlatformIds(v as number[])}
+                options={platforms.map((p) => ({ value: p.id, label: `${p.id} - ${p.name}` }))}
+              />
+            </Form.Item>
+            <Form.Item label="账号（可多选）">
+              <Select
+                mode="multiple"
+                allowClear
+                value={distAccountIds}
+                onChange={(v) => setDistAccountIds(v as number[])}
+                options={accounts.map((a) => ({ value: a.id, label: accountLabel(a.id) }))}
+              />
+            </Form.Item>
+          </Form>
+        </Modal>
 
         <Form form={form} layout="vertical" onFinish={onCreate} style={{ maxWidth: 840 }}>
           <Form.Item name="account_id" label="账号" rules={[{ required: true }]}>
@@ -132,8 +194,8 @@ export default function Drafts() {
                   <Button type="primary" onClick={() => review(r.id, 'approve')}>通过</Button>
                   <Button danger onClick={() => review(r.id, 'reject')}>驳回</Button>
                   <Button onClick={() => distribute(r.id)}>生成分发任务</Button>
-                  <Button onClick={() => api.post(`/drafts/${r.id}/distribute?platform_ids=1,2,3`).then(() => message.success('已生成多平台任务')).then(load).catch(() => message.error('生成失败'))}>
-                    多平台生成(1,2,3)
+                  <Button onClick={() => openDistributeModal(r.id)}>
+                    多平台/多账号生成
                   </Button>
                 </Space>
               ),

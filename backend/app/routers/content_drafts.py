@@ -75,15 +75,25 @@ def review_action(draft_id: int, payload: ReviewAction, db: Session = Depends(ge
 
 
 @router.post("/{draft_id}/distribute")
-def create_distribution_tasks(draft_id: int, platform_ids: str | None = None, db: Session = Depends(get_db)):
+def create_distribution_tasks(
+    draft_id: int,
+    platform_ids: str | None = None,
+    account_ids: str | None = None,
+    db: Session = Depends(get_db),
+):
     """Create distribution tasks from an approved draft.
 
-    V2: support multi-platform distribution.
+    V3: support multi-platform AND multi-account distribution.
 
     Query params:
       - platform_ids: comma separated platform ids (e.g. "1,2,3")
+      - account_ids: comma separated account ids (e.g. "10,11")
 
-    If not provided, defaults to the draft account's platform.
+    Rules:
+      - If platform_ids not provided, defaults to draft.account.platform_id
+      - If account_ids not provided, defaults to draft.account_id
+      - If both provided, creates N(platform_ids) x M(account_ids) tasks
+      - If only account_ids provided, platforms are derived from each account.platform_id
     """
     draft = db.get(ContentDraft, draft_id)
     if not draft:
@@ -91,24 +101,56 @@ def create_distribution_tasks(draft_id: int, platform_ids: str | None = None, db
     if draft.status != "approved":
         raise HTTPException(status_code=400, detail="Draft must be approved")
 
-    ids: list[int]
-    if platform_ids:
+    def parse_ids(raw: str | None) -> list[int] | None:
+        if raw is None or raw.strip() == "":
+            return None
         try:
-            ids = [int(x) for x in platform_ids.split(",") if x.strip()]
+            return [int(x) for x in raw.split(",") if x.strip()]
         except Exception:
-            raise HTTPException(status_code=400, detail="platform_ids must be comma separated ints")
-    else:
-        ids = [draft.account.platform_id]
+            raise HTTPException(status_code=400, detail="ids must be comma separated ints")
+
+    platform_id_list = parse_ids(platform_ids)
+    account_id_list = parse_ids(account_ids)
+
+    # defaults
+    if platform_id_list is None:
+        platform_id_list = [draft.account.platform_id]
+    if account_id_list is None:
+        account_id_list = [draft.account_id]
 
     # create tasks
     created = 0
-    for pid in ids:
-        platform = db.get(Platform, pid)
-        if not platform:
-            continue
-        task = DistributionTask(draft_id=draft.id, platform_id=pid, account_id=draft.account_id, scheduled_at="")
-        db.add(task)
-        created += 1
+
+    # If platforms omitted but accounts provided, derive platform for each account
+    if platform_ids is None and account_ids is not None:
+        from app.models.account import Account
+
+        for aid in account_id_list:
+            acc = db.get(Account, aid)
+            if not acc:
+                continue
+            task = DistributionTask(
+                draft_id=draft.id,
+                platform_id=acc.platform_id,
+                account_id=acc.id,
+                scheduled_at="",
+            )
+            db.add(task)
+            created += 1
+    else:
+        for pid in platform_id_list:
+            platform = db.get(Platform, pid)
+            if not platform:
+                continue
+            for aid in account_id_list:
+                task = DistributionTask(
+                    draft_id=draft.id,
+                    platform_id=pid,
+                    account_id=aid,
+                    scheduled_at="",
+                )
+                db.add(task)
+                created += 1
 
     db.commit()
 

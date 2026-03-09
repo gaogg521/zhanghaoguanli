@@ -4,6 +4,8 @@ from pydantic import BaseModel
 class PlatformBase(BaseModel):
     key: str
     name: str
+    default_username: str | None = None
+    default_password: str | None = None
 
 
 class PlatformCreate(PlatformBase):
@@ -13,6 +15,8 @@ class PlatformCreate(PlatformBase):
 class PlatformUpdate(BaseModel):
     key: str | None = None
     name: str | None = None
+    default_username: str | None = None
+    default_password: str | None = None
 
 
 class PlatformOut(PlatformBase):

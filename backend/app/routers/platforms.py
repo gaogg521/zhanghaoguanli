@@ -15,7 +15,12 @@ def list_platforms(db: Session = Depends(get_db)):
 
 @router.post("", response_model=PlatformOut)
 def create_platform(payload: PlatformCreate, db: Session = Depends(get_db)):
-    obj = Platform(key=payload.key, name=payload.name)
+    obj = Platform(
+        key=payload.key,
+        name=payload.name,
+        default_username=payload.default_username,
+        default_password=payload.default_password,
+    )
     db.add(obj)
     db.commit()
     db.refresh(obj)
@@ -29,6 +34,10 @@ def update_platform(platform_id: int, payload: PlatformUpdate, db: Session = Dep
         obj.key = payload.key
     if payload.name is not None:
         obj.name = payload.name
+    if payload.default_username is not None:
+        obj.default_username = payload.default_username
+    if payload.default_password is not None:
+        obj.default_password = payload.default_password
     db.commit()
     db.refresh(obj)
     return obj

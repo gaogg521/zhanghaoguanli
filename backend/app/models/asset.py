@@ -12,6 +12,12 @@ class Asset(Base):
     platform_id: Mapped[int | None] = mapped_column(ForeignKey("platforms.id"), nullable=True, index=True)
     platform = relationship("Platform")
 
+    # 关联账户：发起人、审批人
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
+    account = relationship("Account", foreign_keys=[account_id])
+    approved_by_account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
+    approved_by_account = relationship("Account", foreign_keys=[approved_by_account_id])
+
     title: Mapped[str] = mapped_column(String(200))
     type: Mapped[str] = mapped_column(String(32), default="video")  # video/image/audio/text/link
     source: Mapped[str] = mapped_column(String(32), default="local")  # local/link
@@ -20,4 +26,4 @@ class Asset(Base):
     tags: Mapped[str] = mapped_column(String(512), default="")  # comma separated
     notes: Mapped[str] = mapped_column(Text, default="")
 
-    status: Mapped[str] = mapped_column(String(32), default="ready")  # ready/used/archived
+    status: Mapped[str] = mapped_column(String(32), default="ready")  # ready/used/archived 发布状态

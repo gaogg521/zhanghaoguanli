@@ -1,8 +1,10 @@
+/* 整体柔和浅灰背景，避免纯白刺眼 */
+body {
+  background: #f0f2f5 !important;
+}
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  min-height: 100vh;
+  background: #f0f2f5;
 }
 
 .logo {
@@ -39,4 +41,109 @@
 
 .read-the-docs {
   color: #888;
+}
+
+/* 账号管理页 - 参考社媒管理系统：浅色、简约、白底卡片 */
+.accounts-page-ref {
+  --accounts-card-bg: #ffffff;
+  --accounts-border: #e8e8e8;
+  --accounts-header-bg: #fafafa;
+}
+.accounts-page-ref .accounts-card-ref {
+  background: var(--accounts-card-bg);
+  border: 1px solid var(--accounts-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.accounts-page-ref .accounts-table-ref .ant-table-thead > tr > th {
+  background: var(--accounts-header-bg) !important;
+  color: #262626;
+  font-weight: 500;
+  border-bottom: 1px solid var(--accounts-border);
+}
+.accounts-page-ref .accounts-table-ref .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f0f0f0;
+}
+.accounts-page-ref .ant-select-selector,
+.accounts-page-ref .ant-btn:not(.ant-btn-primary) {
+  border-color: #e8e8e8;
+}
+.accounts-page-ref .ant-btn-primary {
+  background: #1f1f1f !important;
+  border-color: #1f1f1f !important;
+  color: #fff !important;
+}
+.accounts-page-ref .ant-btn-primary:hover {
+  background: #262626 !important;
+  border-color: #262626 !important;
+  color: #fff !important;
+}
+
+/* 社媒分析页 - 自适应，防止重叠变形 */
+.page-responsive {
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+.page-responsive .ant-card {
+  min-width: 0;
+}
+.page-responsive .ant-table-wrapper {
+  overflow: hidden;
+}
+@media (max-width: 768px) {
+  .page-responsive .ant-segmented-group {
+    flex-wrap: wrap;
+  }
+  .page-responsive .ant-tabs-nav {
+    margin-bottom: 12px;
+  }
+  .social-viral .ant-collapse-header {
+    padding: 12px 16px !important;
+  }
+}
+@media (max-width: 576px) {
+  .page-responsive {
+    padding: 0 8px;
+  }
+  .page-responsive .ant-statistic-title {
+    font-size: 12px;
+  }
+  .page-responsive .ant-statistic-content {
+    font-size: 18px;
+  }
+}
+/* 爆款作品分析 - 图二风格：浅橙横幅、白底表格、细分割线 */
+.social-viral .viral-alert-ref {
+  background: #fff7e6 !important;
+  border: 1px solid #ffd591;
+  border-radius: 8px;
+}
+.social-viral .viral-alert-ref .ant-alert-description {
+  color: #595959;
+}
+.social-viral .viral-sort-segmented .ant-segmented-item-selected {
+  background: #fa8c16 !important;
+  color: #fff !important;
+}
+.social-viral .viral-sort-segmented .ant-segmented-item-selected .ant-segmented-item-label {
+  color: #fff !important;
+}
+/* 爆款作品榜单表格 - 白底、浅灰表头与行线 */
+.social-viral .viral-table-ref .ant-table-wrapper .ant-table {
+  background: #fff;
+}
+.social-viral .viral-table-ref .ant-table-wrapper .ant-table-thead > tr > th {
+  background: #fafafa !important;
+  color: #262626;
+  font-weight: 600;
+  border-bottom: 1px solid #f0f0f0;
+}
+.social-viral .viral-table-ref .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f5f5f5;
+  background: #fff;
+}
+.social-viral .viral-table-ref .ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: #fafafa !important;
 }

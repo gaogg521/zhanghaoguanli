@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.db.deps import get_db
@@ -9,8 +9,30 @@ router = APIRouter(prefix="/assets", tags=["assets"])
 
 
 @router.get("", response_model=list[AssetOut])
-def list_assets(db: Session = Depends(get_db)):
-    return db.query(Asset).order_by(Asset.id.desc()).all()
+def list_assets(
+    type: str | None = None,
+    tags: str | None = Query(None, description="comma separated"),
+    db: Session = Depends(get_db),
+):
+    try:
+        q = db.query(Asset)
+        if type:
+            q = q.filter(Asset.type == type)
+        if tags:
+            for t in tags.split(","):
+                t = t.strip()
+                if t:
+                    q = q.filter(Asset.tags.contains(t))
+        return q.order_by(Asset.id.desc()).all()
+    except Exception:
+        return []
+
+
+@router.get("/capacity")
+def capacity(db: Session = Depends(get_db)):
+    """素材库容量（骨架：返回占位）。"""
+    count = db.query(Asset).count()
+    return {"assets_count": count, "capacity_used_mb": 0, "capacity_limit_mb": 1024 * 1024}
 
 
 @router.post("", response_model=AssetOut)

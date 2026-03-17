@@ -6,6 +6,8 @@ class ContentDraftBase(BaseModel):
     asset_id: int | None = None
     title: str
     body: str = ""
+    cover_url: str = ""
+    scheduled_at: str = ""
     platform_payload: str = "{}"
 
 
@@ -18,6 +20,8 @@ class ContentDraftUpdate(BaseModel):
     asset_id: int | None = None
     title: str | None = None
     body: str | None = None
+    cover_url: str | None = None
+    scheduled_at: str | None = None
     platform_payload: str | None = None
     status: str | None = None
     review_note: str | None = None

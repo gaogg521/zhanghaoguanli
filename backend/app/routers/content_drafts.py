@@ -1,9 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_user, get_permissions_for_role
 from app.db.deps import get_db
+from app.models.account import Account
 from app.models.content import ContentDraft, DistributionTask
 from app.models.platform import Platform
+from app.models.user import User
 from app.schemas.content import (
     ContentDraftCreate,
     ContentDraftOut,
@@ -15,8 +19,27 @@ router = APIRouter(prefix="/drafts", tags=["drafts"])
 
 
 @router.get("", response_model=list[ContentDraftOut])
-def list_drafts(db: Session = Depends(get_db)):
-    return db.query(ContentDraft).order_by(ContentDraft.id.desc()).all()
+def list_drafts(
+    db: Session = Depends(get_db),
+    status: str | None = Query(None, description="状态筛选: draft/submitted/approved/rejected"),
+    platform_id: int | None = Query(None, description="平台 ID"),
+    account_id: int | None = Query(None, description="账号 ID"),
+    keyword: str | None = Query(None, description="关键词，匹配标题或正文"),
+):
+    try:
+        q = db.query(ContentDraft).order_by(ContentDraft.id.desc())
+        if status:
+            q = q.filter(ContentDraft.status == status)
+        if account_id is not None:
+            q = q.filter(ContentDraft.account_id == account_id)
+        if platform_id is not None:
+            q = q.join(Account).filter(Account.platform_id == platform_id)
+        if keyword and keyword.strip():
+            kw = f"%{keyword.strip()}%"
+            q = q.filter(or_(ContentDraft.title.ilike(kw), ContentDraft.body.ilike(kw)))
+        return q.all()
+    except Exception:
+        return []
 
 
 @router.post("", response_model=ContentDraftOut)
@@ -51,7 +74,22 @@ def delete_draft(draft_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/{draft_id}/review", response_model=ContentDraftOut)
-def review_action(draft_id: int, payload: ReviewAction, db: Session = Depends(get_db)):
+def review_action(
+    draft_id: int,
+    payload: ReviewAction,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    perms = get_permissions_for_role(user.role, db)
+    if payload.action == "submit":
+        if "drafts_submit" not in perms:
+            raise HTTPException(status_code=403, detail="无提审权限")
+    elif payload.action in ("approve", "reject"):
+        if "drafts_approve" not in perms:
+            raise HTTPException(status_code=403, detail="无通过/驳回权限")
+    else:
+        raise HTTPException(status_code=400, detail="Invalid action")
+
     obj = db.get(ContentDraft, draft_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Not found")

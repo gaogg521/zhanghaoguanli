@@ -19,8 +19,10 @@ class ContentDraft(Base):
 
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str] = mapped_column(Text, default="")
+    cover_url: Mapped[str] = mapped_column(String(512), default="")  # 封面
+    scheduled_at: Mapped[str] = mapped_column(String(32), default="")  # 定时发布 RFC3339
 
-    # JSON stored as string for simplicity (platform-specific fields)
+    # JSON: 各平台专属标题/话题等
     platform_payload: Mapped[str] = mapped_column(Text, default="{}")
 
     status: Mapped[str] = mapped_column(String(32), default="draft")  # draft/submitted/approved/rejected

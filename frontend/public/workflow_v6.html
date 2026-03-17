@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>任务流可视化（可导入 JSON）</title>
+  <style>
+    :root{
+      --bg0:#050817;
+      --bg1:#070a1f;
+      --text:#e5e7eb;
+      --muted:#a1a1aa;
+      --pending:#94a3b8;
+      --pendingFill: rgba(148,163,184,.10);
+      --success:#22c55e;
+      --successFill: rgba(34,197,94,.16);
+      --failed:#ef4444;
+      --failedFill: rgba(239,68,68,.16);
+      --highlight:#a78bfa;
+      --highlightFill: rgba(167,139,250,.18);
+      --neon:#22d3ee;
+    }
+
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1100px 500px at 10% 10%, rgba(34,211,238,.15), transparent 60%),
+                         radial-gradient(900px 420px at 90% 20%, rgba(167,139,250,.14), transparent 55%),
+                         linear-gradient(180deg, var(--bg0), var(--bg1));
+         color:var(--text);
+         font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+         overflow:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      background:
+        linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 56px 56px;
+      opacity:.22;
+      mask-image: radial-gradient(700px 420px at 35% 30%, rgba(0,0,0,1), transparent 70%);
+      animation: gridMove 12s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes gridMove{ from{ transform: translate3d(0,0,0);} to{ transform: translate3d(-56px,-56px,0);} }
+
+    header{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:14px;align-items:center;backdrop-filter: blur(10px);background:rgba(0,0,0,.14)}
+    header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+    header .sub{font-size:12px;color:var(--muted)}
+    .legend{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted)}
+    .dot{width:10px;height:10px;border-radius:999px;display:inline-block; box-shadow:0 0 14px rgba(255,255,255,.12)}
+
+    .wrap{height:calc(100vh - 56px);padding:14px;box-sizing:border-box;}
+
+    .stage{
+      height:100%;
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:16px;
+      overflow:hidden;
+      position:relative;
+      background:
+        radial-gradient(900px 520px at 30% 20%, rgba(34,211,238,.10), transparent 65%),
+        radial-gradient(900px 520px at 70% 30%, rgba(167,139,250,.10), transparent 65%),
+        rgba(255,255,255,.03);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+
+    .stage::after{
+      content:"";
+      position:absolute; inset:-2px;
+      border-radius:18px;
+      background: linear-gradient(120deg, rgba(34,211,238,.45), rgba(167,139,250,.35), rgba(34,197,94,.25));
+      filter: blur(22px);
+      opacity:.25;
+      z-index:0;
+      pointer-events:none;
+    }
+
+    .content{position:absolute; inset:0; z-index:1;}
+
+    /* tooltip (FULL INFO) */
+    .tip{position:absolute;pointer-events:none;z-index:6;display:none;max-width:560px}
+    .tip .box{
+      background:rgba(10,14,30,.94);
+      border:1px solid rgba(255,255,255,.12);
+      color:#fff;
+      border-radius:14px;
+      padding:10px 12px;
+      font-size:12px;
+      box-shadow:0 16px 50px rgba(0,0,0,.55);
+      backdrop-filter: blur(10px);
+      max-height: 380px;
+      overflow:auto;
+    }
+    .tip .t{font-weight:800;margin-bottom:8px}
+    .tip .row{margin-top:8px;opacity:.95}
+    .tip .lbl{color:rgba(161,161,170,.95);font-weight:650}
+    .tip pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.45;color:rgba(229,231,235,.95)}
+
+    /* drawer */
+    .drawer{position:absolute;top:14px;right:14px;width:min(460px, calc(100% - 28px));max-height: calc(100% - 28px);z-index:7;transform: translateX(110%);transition: transform .22s ease;}
+    .drawer.open{ transform: translateX(0); }
+    .drawer .panel{background: rgba(10,14,30,.78);border: 1px solid rgba(255,255,255,.12);border-radius: 14px;overflow:hidden;backdrop-filter: blur(12px);box-shadow: 0 18px 60px rgba(0,0,0,.55);}
+    .drawer header{padding:12px 12px;border-bottom:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);display:flex;align-items:center;gap:10px;}
+    .drawer header h2{margin:0;font-size:14px;font-weight:700}
+    .drawer header .mini{font-size:12px;color:var(--muted)}
+    .drawer header button{margin-left:auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;}
+    .drawer .body{padding:12px; overflow:auto; max-height: calc(100vh - 56px - 14px - 14px - 50px);}
+
+    .kv{display:grid;grid-template-columns: 90px 1fr;gap:8px 10px;font-size:12px}
+    .k{color:var(--muted)}
+
+    .field{display:flex;flex-direction:column;gap:6px}
+    .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .field pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.5;color:rgba(229,231,235,.95)}
+    .more{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:rgba(229,231,235,.95);border-radius:999px;padding:4px 10px;cursor:pointer;font-size:12px}
+
+    /* controls */
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:rgba(10,14,30,.55);border:1px solid rgba(255,255,255,.14);color:var(--text);border-radius:999px;padding:8px 12px;cursor:pointer}
+    .btn:hover{background:rgba(10,14,30,.70)}
+    .file{display:none}
+
+    .fab{position:absolute; right:14px; bottom:14px; z-index:7;display:flex; gap:10px; align-items:center;}
+    .fab button{background:rgba(10,14,30,.72);border:1px solid rgba(255,255,255,.14);color:var(--text);border-radius:999px;padding:10px 12px;cursor:pointer;box-shadow: 0 16px 50px rgba(0,0,0,.45);}
+
+    svg{user-select:none; touch-action:none;}
+    svg text{font-size:14px;dominant-baseline:middle;text-anchor:middle;fill:rgba(229,231,235,.95);pointer-events:none}
+    .node{cursor:grab}
+    .node.dragging{cursor:grabbing}
+
+    .hintbar{position:absolute; left:14px; bottom:14px; z-index:7;font-size:12px; color:rgba(229,231,235,.75);background:rgba(10,14,30,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 12px;backdrop-filter: blur(10px);}
+
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">任务流可视化</h1>
+    <div class="sub" id="subtitle">交互：拖拽画布=平移视图；拖拽节点=调整位置（刷新会恢复默认）；悬停=显示全部信息；点击=抽屉详情（可折叠/展开）。</div>
+  </div>
+  <div style="flex:1"></div>
+  <div class="controls">
+    <input class="file" id="file" type="file" accept="application/json,.json" />
+    <button class="btn" id="importBtn" title="导入 workflow_run.json">导入 JSON</button>
+    <button class="btn" id="exportBtn" title="导出当前数据为 JSON">导出 JSON</button>
+  </div>
+  <div class="legend" style="margin-left:10px">
+    <span class="dot" style="background:var(--success)"></span>成功
+    <span class="dot" style="background:var(--failed)"></span>失败
+    <span class="dot" style="background:var(--pending)"></span>未运行
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <div class="content">
+      <div class="tip" id="tip"><div class="box" id="tipBox"></div></div>
+      <svg id="svg" width="100%" height="100%" viewBox="0 0 1780 560" preserveAspectRatio="xMidYMid meet"></svg>
+
+      <div class="drawer" id="drawer" aria-hidden="true">
+        <div class="panel">
+          <header>
+            <div>
+              <h2>节点详情</h2>
+              <div class="mini" id="drawerSub">点击节点查看</div>
+            </div>
+            <button id="closeBtn" title="关闭">关闭</button>
+          </header>
+          <div class="body">
+            <div class="kv" id="detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fab">
+        <button id="toggleDrawerBtn" title="打开/关闭详情">详情</button>
+        <button id="resetBtn" title="重置视图">重置</button>
+      </div>
+
+      <div class="hintbar">提示：hover 显示全部信息（可滚动）；拖拽节点/画布可调整视图；导入 JSON 可更新本次 run 数据。</div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------------------------
+// Data model (UI expects this)
+// ---------------------------
+let DATA = {
+  title: "任务流可视化（未导入数据）",
+  run_id: "—",
+  nodes: [
+    { id:"collect", label:"社媒数据采集", status:"pending", highlight:true, owner:["agent-yuqing"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"trend", label:"热点趋势识别", status:"pending", owner:["agent-yuqing","agent-yunying"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"analysis", label:"爆款内容分析", status:"pending", owner:["agent-yunying"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"script", label:"AI生成脚本", status:"pending", owner:["agent-yunying","agent-tools"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"video", label:"AI视频生产", status:"pending", owner:["agent-tools","agent-tuxiang"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"review", label:"内容审核", status:"pending", owner:["agent-zhanghao"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"publish", label:"多账号批量发布", status:"pending", owner:["agent-zhanghao"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"account", label:"自动养号", status:"pending", owner:["agent-zhanghao"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"feedback", label:"社媒数据回收", status:"pending", owner:["agent-yuqing","agent-tools"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"metrics", label:"内容效果分析", status:"pending", owner:["agent-yunying"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" },
+    { id:"opt", label:"AI优化内容策略", status:"pending", owner:["agent-tools","agent-yunying"], logic:"导入 JSON 后展示", process:"导入 JSON 后展示", result:"导入 JSON 后展示" }
+  ],
+  edges: [
+    {from:"collect",to:"trend"},{from:"trend",to:"analysis"},{from:"analysis",to:"script"},{from:"script",to:"video"},
+    {from:"video",to:"review"},{from:"review",to:"publish"},{from:"publish",to:"account"},{from:"account",to:"feedback"},
+    {from:"feedback",to:"metrics"},{from:"metrics",to:"opt"},{from:"opt",to:"video",label:"下一轮内容生产"}
+  ],
+  loop: { from: "opt", to: "video", label: "下一轮内容生产" }
+};
+
+// DOM refs
+const svg = document.getElementById('svg');
+const titleEl = document.getElementById('title');
+const drawer = document.getElementById('drawer');
+const drawerSub = document.getElementById('drawerSub');
+const detail = document.getElementById('detail');
+const tip = document.getElementById('tip');
+const tipBox = document.getElementById('tipBox');
+const stage = document.getElementById('stage');
+
+function openDrawer(){ drawer.classList.add('open'); drawer.setAttribute('aria-hidden','false'); }
+function closeDrawer(){ drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); }
+
+document.getElementById('closeBtn').addEventListener('click', closeDrawer);
+document.getElementById('toggleDrawerBtn').addEventListener('click', ()=> drawer.classList.contains('open') ? closeDrawer() : openDrawer());
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeDrawer(); });
+
+function statusCN(s){ return s==='success' ? '成功' : (s==='failed' ? '失败' : '未运行'); }
+function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+function colorFor(node){
+  if(node.status === 'failed') return { fill: 'var(--failedFill)', stroke: 'var(--failed)' };
+  if(node.status === 'success'){
+    if(node.highlight) return { fill: 'var(--highlightFill)', stroke: 'var(--highlight)' };
+    return { fill: 'var(--successFill)', stroke: 'var(--success)' };
+  }
+  return { fill: 'var(--pendingFill)', stroke: 'rgba(148,163,184,.35)' };
+}
+
+function el(tag, attrs={}, children=[]){
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for(const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
+  for(const c of children) n.appendChild(c);
+  return n;
+}
+
+// ViewBox + reset
+const BASE_VB = { w: 1780, h: 560 };
+let viewBox = { x: 0, y: 0, w: BASE_VB.w, h: BASE_VB.h };
+function applyViewBox(){ svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`); }
+applyViewBox();
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  viewBox = { x: 0, y: 0, w: BASE_VB.w, h: BASE_VB.h };
+  applyViewBox();
+});
+
+const LAYOUT = { startX: 70, y: 190, w: 140, h: 62, gap: 26, r: 14, loopY: 480 };
+let defaultPos = {};
+let pos = {};
+let selectedId = null;
+
+function rebuildDefaultLayout(){
+  defaultPos = {};
+  (DATA.nodes||[]).forEach((n,i)=>{
+    const x = LAYOUT.startX + i * (LAYOUT.w + LAYOUT.gap);
+    const y = LAYOUT.y;
+    defaultPos[n.id] = { x, y };
+  });
+  pos = JSON.parse(JSON.stringify(defaultPos));
+}
+
+function ensureDefs(){
+  const defs = el('defs');
+  defs.appendChild(el('marker', { id:'arrow', markerWidth:'10', markerHeight:'10', refX:'9', refY:'3', orient:'auto', markerUnits:'strokeWidth' }, [ el('path', { d:'M0,0 L10,3 L0,6 z', fill:'rgba(229,231,235,.9)' }) ]));
+  defs.appendChild(el('filter', { id:'glow', x:'-50%', y:'-50%', width:'200%', height:'200%' }, [
+    el('feGaussianBlur', { stdDeviation:'3', result:'coloredBlur' }),
+    el('feMerge', {}, [ el('feMergeNode', { in:'coloredBlur' }), el('feMergeNode', { in:'SourceGraphic' }) ])
+  ]));
+  svg.appendChild(defs);
+}
+
+function getCenter(id){
+  const p = pos[id];
+  return { x: p.x + LAYOUT.w/2, y: p.y + LAYOUT.h/2 };
+}
+
+function arrowPath(x1,y1,x2,y2){
+  return el('path', { d:`M ${x1} ${y1} L ${x2} ${y2}`, fill:'none', stroke:'rgba(229,231,235,.65)', 'stroke-width':'2', 'marker-end':'url(#arrow)' });
+}
+
+function clearSvg(){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+
+function normalizeEdges(){
+  const edges = DATA.edges || [];
+  if(edges.length && Array.isArray(edges[0])) return edges.map(([from,to])=>({from,to}));
+  return edges;
+}
+
+function render(){
+  clearSvg();
+  ensureDefs();
+
+  const edges = normalizeEdges();
+  for(const e of edges){
+    if(e.label) continue;
+    const from = e.from, to = e.to;
+    if(!pos[from] || !pos[to]) continue;
+    const A = getCenter(from);
+    const B = getCenter(to);
+    svg.appendChild(arrowPath(pos[from].x + LAYOUT.w + 6, A.y, pos[to].x - 6, B.y));
+  }
+
+  let loop = DATA.loop;
+  if(!loop){
+    const labeled = edges.find(x=>x.label);
+    if(labeled) loop = { from: labeled.from, to: labeled.to, label: labeled.label };
+  }
+  if(loop && pos[loop.from] && pos[loop.to]){
+    const from = loop.from;
+    const to = loop.to;
+    const A = getCenter(from);
+    const B = getCenter(to);
+    const downX = A.x;
+    const downY = pos[from].y + LAYOUT.h + 12;
+    const leftX = B.x;
+    const loopY = LAYOUT.loopY;
+    const d = `M ${downX} ${downY} L ${downX} ${loopY} L ${leftX} ${loopY} L ${leftX} ${pos[to].y + LAYOUT.h + 12}`;
+    svg.appendChild(el('path', { d, fill:'none', stroke:'rgba(229,231,235,.65)', 'stroke-width':'2', 'marker-end':'url(#arrow)' }));
+    svg.appendChild(el('text', { x: (downX+leftX)/2, y: loopY+18, fill:'rgba(229,231,235,.85)', 'font-size':'13', 'text-anchor':'middle' }, [document.createTextNode(loop.label || '下一轮内容生产')]));
+  }
+
+  (DATA.nodes||[]).forEach((n)=>{
+    const p = pos[n.id];
+    if(!p) return;
+    const c = colorFor(n);
+
+    const g = el('g', { class:'node', 'data-id': n.id });
+    if(n.id === selectedId){
+      g.appendChild(el('rect', { x: p.x-4, y: p.y-4, width: LAYOUT.w+8, height: LAYOUT.h+8, rx: LAYOUT.r+4, ry: LAYOUT.r+4, fill:'none', stroke:'rgba(34,211,238,.85)', 'stroke-width':'2', filter:'url(#glow)' }));
+    }
+    g.appendChild(el('rect', { x: p.x, y: p.y, width: LAYOUT.w, height: LAYOUT.h, rx: LAYOUT.r, ry: LAYOUT.r, fill: c.fill, stroke: c.stroke, 'stroke-width':'2', filter:'url(#glow)' }));
+    g.appendChild(el('path', { d: `M ${p.x+10} ${p.y+10} H ${p.x+LAYOUT.w-10}`, stroke: 'rgba(255,255,255,.18)', 'stroke-width':'1', 'stroke-linecap': 'round' }));
+    g.appendChild(el('text', { x: p.x + LAYOUT.w/2, y: p.y + LAYOUT.h/2 }, [document.createTextNode(n.label)]));
+    svg.appendChild(g);
+  });
+
+  attachNodeInteractions();
+}
+
+function setTipFull(n){
+  tipBox.innerHTML = `
+    <div class='t'>${escapeHtml(n.label)}（${statusCN(n.status)}）</div>
+    <div class='row'><span class='lbl'>负责：</span>${(n.owner||[]).map(a=>`<code>${escapeHtml(a)}</code>`).join(' ') || '—'}</div>
+    <div class='row'><span class='lbl'>逻辑：</span><pre>${escapeHtml(n.logic||'—')}</pre></div>
+    <div class='row'><span class='lbl'>过程：</span><pre>${escapeHtml(n.process||'—')}</pre></div>
+    <div class='row'><span class='lbl'>结果：</span><pre>${escapeHtml(n.result||'—')}</pre></div>
+  `;
+}
+
+function renderField(label, value, key){
+  const safe = (value ?? '—');
+  const id = `f_${key}`;
+  const needsClamp = String(safe).length > 80 || String(safe).includes('\n');
+  return `
+    <div class='k'>${label}</div>
+    <div class='field'>
+      <pre id='${id}' class='${needsClamp ? 'clamp' : ''}'>${escapeHtml(String(safe))}</pre>
+      ${needsClamp ? `<button class='more' data-target='${id}' data-open='0'>查看更多</button>` : ''}
+    </div>
+  `;
+}
+
+function setDetailById(id){
+  const n = (DATA.nodes||[]).find(x=>x.id===id);
+  if(!n) return;
+  selectedId = id;
+  drawerSub.textContent = `${n.id} · ${statusCN(n.status)} · run=${DATA.run_id || '—'}`;
+
+  detail.innerHTML = `
+    <div class='k'>节点</div><div><strong>${escapeHtml(n.label)}</strong></div>
+    <div class='k'>状态</div><div style='display:inline-flex;align-items:center;gap:8px'><span class='dot' style='background:${n.status==='success' ? 'var(--success)' : (n.status==='failed' ? 'var(--failed)' : 'var(--pending)')}'></span>${statusCN(n.status)}</div>
+    <div class='k'>负责</div><div>${(n.owner||[]).map(a=>`<code>${escapeHtml(a)}</code>`).join(' ') || '—'}</div>
+    ${renderField('逻辑', n.logic, 'logic')}
+    ${renderField('过程', n.process, 'process')}
+    ${renderField('结果', n.result, 'result')}
+  `;
+
+  Array.from(detail.querySelectorAll('button.more')).forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const target = btn.getAttribute('data-target');
+      const open = btn.getAttribute('data-open') === '1';
+      const pre = document.getElementById(target);
+      if(!pre) return;
+      if(open){
+        pre.classList.add('clamp');
+        btn.textContent = '查看更多';
+        btn.setAttribute('data-open','0');
+      }else{
+        pre.classList.remove('clamp');
+        btn.textContent = '收起';
+        btn.setAttribute('data-open','1');
+      }
+    });
+  });
+
+  openDrawer();
+  render();
+}
+
+// Dragging nodes + panning
+let draggingNodeId = null;
+let dragStartSvg = null;
+let dragStartPos = null;
+let panning = false;
+let panStartSvg = null;
+let panStartView = null;
+let _dragMoved = false;
+
+function clientToSvgPoint(clientX, clientY){
+  const pt = new DOMPoint(clientX, clientY);
+  const ctm = svg.getScreenCTM();
+  if(!ctm) return {x:0,y:0};
+  const inv = ctm.inverse();
+  const p = pt.matrixTransform(inv);
+  return { x: p.x, y: p.y };
+}
+
+function attachNodeInteractions(){
+  Array.from(svg.querySelectorAll('.node')).forEach(g=>{
+    const id = g.getAttribute('data-id');
+    const n = (DATA.nodes||[]).find(x=>x.id===id);
+
+    g.addEventListener('pointerenter', ()=>{ setTipFull(n); tip.style.display='block'; });
+    g.addEventListener('pointermove', (e)=>{
+      const r = stage.getBoundingClientRect();
+      tip.style.left = (e.clientX - r.left + 14) + 'px';
+      tip.style.top = (e.clientY - r.top + 14) + 'px';
+    });
+    g.addEventListener('pointerleave', ()=>{ tip.style.display='none'; });
+
+    g.addEventListener('pointerdown', (e)=>{
+      e.preventDefault();
+      draggingNodeId = id;
+      g.classList.add('dragging');
+      svg.setPointerCapture(e.pointerId);
+      dragStartSvg = clientToSvgPoint(e.clientX, e.clientY);
+      dragStartPos = { ...pos[id] };
+      tip.style.display='none';
+      _dragMoved = false;
+    });
+
+    g.addEventListener('click', ()=>{
+      if(_dragMoved) return;
+      setDetailById(id);
+    });
+  });
+}
+
+svg.addEventListener('pointerdown', (e)=>{
+  if(e.target && e.target.closest && e.target.closest('.node')) return;
+  panning = true;
+  _dragMoved = false;
+  svg.setPointerCapture(e.pointerId);
+  panStartSvg = { x: e.clientX, y: e.clientY };
+  panStartView = { ...viewBox };
+});
+
+svg.addEventListener('pointermove', (e)=>{
+  if(draggingNodeId){
+    const p = clientToSvgPoint(e.clientX, e.clientY);
+    const dx = p.x - dragStartSvg.x;
+    const dy = p.y - dragStartSvg.y;
+    if(Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) _dragMoved = true;
+    pos[draggingNodeId].x = dragStartPos.x + dx;
+    pos[draggingNodeId].y = dragStartPos.y + dy;
+    render();
+    return;
+  }
+  if(panning){
+    const dx = e.clientX - panStartSvg.x;
+    const dy = e.clientY - panStartSvg.y;
+    if(Math.abs(dx) > 2 || Math.abs(dy) > 2) _dragMoved = true;
+    const scaleX = viewBox.w / svg.getBoundingClientRect().width;
+    const scaleY = viewBox.h / svg.getBoundingClientRect().height;
+    viewBox.x = panStartView.x - dx * scaleX;
+    viewBox.y = panStartView.y - dy * scaleY;
+    applyViewBox();
+  }
+});
+
+svg.addEventListener('pointerup', ()=>{
+  if(draggingNodeId){
+    const nodeEl = svg.querySelector(`.node[data-id="${draggingNodeId}"]`);
+    if(nodeEl) nodeEl.classList.remove('dragging');
+    draggingNodeId = null;
+    dragStartSvg = null;
+    dragStartPos = null;
+  }
+  panning = false;
+  panStartSvg = null;
+  panStartView = null;
+  setTimeout(()=>{ _dragMoved = false; }, 0);
+});
+
+// Import / Export (Plan A)
+const fileInput = document.getElementById('file');
+document.getElementById('importBtn').addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', ()=>{
+  const f = fileInput.files && fileInput.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const raw = JSON.parse(String(reader.result||''));
+      loadRunFromJson(raw);
+    }catch(err){
+      alert('JSON 解析失败：' + err);
+    }
+  };
+  reader.readAsText(f, 'utf-8');
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const json = exportRunJson();
+  const blob = new Blob([JSON.stringify(json, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `workflow_run_${(DATA.run_id||'run').replaceAll(':','_').replaceAll('/','_')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+});
+
+function loadRunFromJson(raw){
+  // Accept schema: {title, run_id, nodes:[{owner_agents}], edges:[{from,to,label}]}
+  const nodes = (raw.nodes || []).map(n => ({
+    id: n.id,
+    label: n.label,
+    status: n.status,
+    highlight: !!n.highlight,
+    owner: n.owner || n.owner_agents || [],
+    logic: n.logic,
+    process: n.process,
+    result: n.result
+  }));
+
+  const edges = (raw.edges || []).map(e => ({ from: e.from, to: e.to, label: e.label }));
+
+  DATA = {
+    title: raw.title || DATA.title,
+    run_id: raw.run_id || raw.runId || raw.id || DATA.run_id,
+    nodes,
+    edges,
+    loop: raw.loop || null
+  };
+
+  titleEl.textContent = DATA.title || '任务流可视化';
+
+  // refresh layout + render
+  rebuildDefaultLayout();
+  selectedId = (DATA.nodes && DATA.nodes[0] && DATA.nodes[0].id) ? DATA.nodes[0].id : null;
+  if(selectedId) setDetailById(selectedId);
+  render();
+}
+
+function exportRunJson(){
+  // export in the same schema as workflow_run.json
+  return {
+    title: DATA.title,
+    run_id: DATA.run_id,
+    nodes: (DATA.nodes||[]).map(n => ({
+      id: n.id,
+      label: n.label,
+      status: n.status,
+      owner_agents: n.owner || [],
+      logic: n.logic,
+      process: n.process,
+      result: n.result
+    })),
+    edges: normalizeEdges().map(e => ({ from: e.from, to: e.to, label: e.label }))
+  };
+}
+
+// boot
+function boot(){
+  titleEl.textContent = DATA.title;
+  rebuildDefaultLayout();
+  selectedId = DATA.nodes[0].id;
+  setDetailById(selectedId);
+  render();
+}
+boot();
+</script>
+</body>
+</html>

@@ -28,8 +28,9 @@ export default function Kpi() {
       ]);
       setRows(t.data);
       setStats(s?.data ?? null);
-    } catch {
-      message.error('加载失败');
+    } catch (e: unknown) {
+      const msg = (e as { apiMessage?: string })?.apiMessage;
+      message.error(msg ? `加载失败: ${msg}` : '加载失败');
     } finally {
       setLoading(false);
     }

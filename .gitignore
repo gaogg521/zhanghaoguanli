@@ -14,3 +14,11 @@ node_modules/
 
 # OS
 .DS_Store
+*.lnk
+
+# 本地数据/媒体/缓存（不推送到 GitHub）
+memory/
+video/
+video_artifacts/
+kol.csv
+workflow_viz/

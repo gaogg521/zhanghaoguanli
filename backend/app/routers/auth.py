@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_user, get_permissions_for_role
 from app.db.deps import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RegisterRequest, Token
@@ -36,3 +37,16 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     token = create_access_token(str(user.id), extra={"role": user.role, "email": user.email})
     return Token(access_token=token)
+
+
+@router.get("/me")
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """返回当前用户信息及功能权限列表，供前端按权限显隐按钮。"""
+    permissions = get_permissions_for_role(user.role, db)
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "role": user.role,
+        "permissions": permissions,
+    }

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.deps import get_db
@@ -9,8 +11,23 @@ router = APIRouter(prefix="/distribution_tasks", tags=["distribution_tasks"])
 
 
 @router.get("", response_model=list[DistributionTaskOut])
-def list_tasks(db: Session = Depends(get_db)):
-    return db.query(DistributionTask).order_by(DistributionTask.id.desc()).all()
+def list_tasks(
+    draft_id: Optional[int] = Query(None),
+    platform_id: Optional[int] = Query(None),
+    account_id: Optional[int] = Query(None),
+    status: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    q = db.query(DistributionTask)
+    if draft_id is not None:
+        q = q.filter(DistributionTask.draft_id == draft_id)
+    if platform_id is not None:
+        q = q.filter(DistributionTask.platform_id == platform_id)
+    if account_id is not None:
+        q = q.filter(DistributionTask.account_id == account_id)
+    if status is not None:
+        q = q.filter(DistributionTask.status == status)
+    return q.order_by(DistributionTask.id.desc()).all()
 
 
 @router.post("", response_model=DistributionTaskOut)

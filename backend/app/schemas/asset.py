@@ -3,6 +3,8 @@ from pydantic import BaseModel
 
 class AssetBase(BaseModel):
     platform_id: int | None = None
+    account_id: int | None = None
+    approved_by_account_id: int | None = None
     title: str
     type: str = "video"
     source: str = "local"
@@ -18,6 +20,8 @@ class AssetCreate(AssetBase):
 
 class AssetUpdate(BaseModel):
     platform_id: int | None = None
+    account_id: int | None = None
+    approved_by_account_id: int | None = None
     title: str | None = None
     type: str | None = None
     source: str | None = None

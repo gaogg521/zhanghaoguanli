@@ -1,45 +1,43 @@
-# ContentHub (V1)
+# 多平台账号全链路矩阵营销运营系统（ContentHub）
 
-一个本机可跑的「多平台内容中台」雏形：账号/素材/选题/稿件/审核/发布任务/报表（V1 先打通登录与基础骨架；飞书集成与多平台发布后续补齐）。
+基于 README2.MD 需求的本机可运行 MVP：**账号矩阵管理** + **内容运营管理** 最小闭环（平台/账号/素材/稿件/审核/分发任务），并预留数据回收、线索、绩效等扩展骨架。
 
 ## 目录
-- `app/backend`：FastAPI 后端（Python）
-- `app/frontend`：前端（V1 暂未生成，可后续补）
 
-## 先跑起来（最小可运行）
+- `backend/`：FastAPI 后端（Python）
+- `frontend/`：Vite + React 前端
+- `docs/`：项目结构、数据库设计、开发指南、迭代列表
 
-### 1) 启动后端
+## 快速开始
 
-在本仓库根目录：
+**一键启动（Windows）：**
 
-```bat
-cd app\backend
-..\..\app\.venv\Scripts\uvicorn app.main:app --host 127.0.0.1 --port 8000
+```powershell
+# 在 app 目录下
+.\start_all.ps1
 ```
 
-访问：
-- Health: http://127.0.0.1:8000/health
-- Swagger: http://127.0.0.1:8000/docs
+- 前端：http://127.0.0.1:3000  
+- 后端 API 文档：http://127.0.0.1:8000/docs  
 
-### 2) 默认数据库
-- 默认使用 SQLite：`sqlite:///./app.db`
-- 想用 MySQL：复制 `.env.example` 为 `.env`，设置 `DB_URL=mysql+pymysql://...`
+**创建管理员：**
 
-### 3) 创建管理员（脚本）
-
-```bat
-cd app\backend
+```powershell
+cd backend
 set PYTHONPATH=.
-..\..\app\.venv\Scripts\python scripts\create_admin.py
+..\.venv\Scripts\python scripts\create_admin.py
 ```
 
-默认会创建：
-- email: `admin@example.com`
-- password: `admin123`
+默认：`admin@example.com` / `admin123`（可环境变量覆盖）。
 
-可通过环境变量覆盖：`ADMIN_EMAIL/ADMIN_PASSWORD/...`
+## 文档
+
+- [项目结构](docs/STRUCTURE.md)
+- [数据库与表结构](docs/DATABASE.md)
+- [开发指南](docs/DEV_GUIDE.md)（安装、启动、测试、构建、环境变量）
+- [后续迭代任务](docs/ITERATION.md)
 
 ## 状态
-- 后端服务：已可启动
-- API：`/health`、`/auth/register`、`/auth/login`
-- RBAC/业务表/飞书集成/前端：下一步实现
+
+- MVP：平台/账号/素材/稿件/分发任务可跑通
+- 数据回收、线索、绩效：表结构已建，接口可后续补齐

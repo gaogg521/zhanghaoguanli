@@ -6,7 +6,7 @@ router = APIRouter()
 @router.get("/")
 def root():
     return {
-        "name": "ContentHub API",
+        "name": "多平台的账户和内容管理系统 API",
         "docs": "/docs",
         "health": "/health",
     }
